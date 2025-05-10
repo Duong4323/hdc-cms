@@ -1,0 +1,21 @@
+.table-container {
+    padding: 16px;
+  }
+  
+  .table-container .ant-table {
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  
+  .table-container .ant-table-thead > tr > th {
+    background: #fafafa;
+    font-weight: 600;
+  }
+  
+  .create-button {
+    margin-bottom: 16px;
+  }
+  
+  .modal-form .ant-form-item {
+    margin-bottom: 16px;
+  }
