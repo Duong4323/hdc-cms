@@ -9,7 +9,7 @@ import {
 } from "../../services/appointment";
 import "./AppointmentManagement.css";
 import moment from "moment";
-
+const BASE_URL = process.env.REACT_APP_BASE_URL;
 const AppointmentManagement = () => {
   const [appointments, setAppointments] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -45,11 +45,11 @@ const AppointmentManagement = () => {
 
   const fetchCustomersAndDoctors = async () => {
     try {
-      const customerData = await fetch("http://localhost:8080/api/customers/getallcustomer", {
+      const customerData = await fetch(`${BASE_URL}/api/customers/getallcustomer`, {
         headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
       }).then(res => res.json());
 
-      const doctorData = await fetch("http://localhost:8080/api/doctors/getalldoctor", {
+      const doctorData = await fetch(`${BASE_URL}/api/doctors/getalldoctor`, {
         headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
       }).then(res => res.json());
 
