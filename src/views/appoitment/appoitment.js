@@ -124,11 +124,16 @@ const AppointmentManagement = () => {
       render: (_, __, index) => (currentPage - 1) * pageSize + index + 1,
     },
     {
-      title: "Khách hàng",
-      dataIndex: "customer_id",
-      key: "customer_id",
-      render: (customer) => customer?.name || "N/A",
-    },
+  title: "Khách hàng",
+  dataIndex: "customer_id",
+  key: "customer_id",
+  render: (customer) =>
+    customer ? (
+      <a onClick={() => navigate(`/customer/${customer._id}`)}>{customer.name}</a>
+    ) : (
+      "N/A"
+    ),
+},
     {
       title: "Bác sĩ",
       dataIndex: "doctor_id",
@@ -164,12 +169,6 @@ const AppointmentManagement = () => {
               Xoá
             </Button>
           </Popconfirm>
-          <Button
-            type="link"
-            onClick={() => navigate(`/customer/${record.customer_id?._id}`)}
-          >
-            Chi tiết
-          </Button>
         </>
       ),
     },
