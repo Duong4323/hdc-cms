@@ -1,15 +1,27 @@
-// AppointmentManagement.js
 import React, { useEffect, useState } from "react";
-import { Table, Button, Modal, Form, Input, notification, Popconfirm, Select, DatePicker } from "antd";
+import {
+  Table,
+  Button,
+  Modal,
+  Form,
+  Input,
+  notification,
+  Popconfirm,
+  Select,
+  DatePicker,
+} from "antd";
 import {
   getAppointments,
   createAppointment,
   updateAppointment,
   deleteAppointment,
 } from "../../services/appointment";
+import { useNavigate } from "react-router-dom";
 import "./AppointmentManagement.css";
 import moment from "moment";
+
 const BASE_URL = process.env.REACT_APP_BASE_URL;
+
 const AppointmentManagement = () => {
   const [appointments, setAppointments] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -22,19 +34,17 @@ const AppointmentManagement = () => {
   const [doctors, setDoctors] = useState([]);
   const [upcomingAppointmentsCount, setUpcomingAppointmentsCount] = useState(0);
 
+  const navigate = useNavigate();
+
   const fetchAppointments = async () => {
     setLoading(true);
     try {
       const data = await getAppointments();
-      
-      // Sort the appointments by date (ascending order)
       const sortedAppointments = data.sort((a, b) => new Date(a.date) - new Date(b.date));
-
-      // Count the number of appointments that are yet to occur
-      const upcomingAppointments = sortedAppointments.filter(appointment => new Date(appointment.date) > new Date());
+      const upcomingAppointments = sortedAppointments.filter(
+        (appointment) => new Date(appointment.date) > new Date()
+      );
       setUpcomingAppointmentsCount(upcomingAppointments.length);
-
-      // Set the appointments
       setAppointments(sortedAppointments);
     } catch (err) {
       notification.error({ message: "Lỗi", description: err.message });
@@ -47,11 +57,11 @@ const AppointmentManagement = () => {
     try {
       const customerData = await fetch(`${BASE_URL}/api/customers/getallcustomer`, {
         headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
-      }).then(res => res.json());
+      }).then((res) => res.json());
 
       const doctorData = await fetch(`${BASE_URL}/api/doctors/getalldoctor`, {
         headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
-      }).then(res => res.json());
+      }).then((res) => res.json());
 
       setCustomers(customerData);
       setDoctors(doctorData);
@@ -91,7 +101,7 @@ const AppointmentManagement = () => {
     setEditingAppointment(record);
     form.setFieldsValue({
       ...record,
-      date: moment(record.date), // Ensure date is properly formatted
+      date: moment(record.date),
     });
     setIsModalVisible(true);
   };
@@ -106,7 +116,7 @@ const AppointmentManagement = () => {
     }
   };
 
- const columns = [
+  const columns = [
     {
       title: "ID",
       dataIndex: "_id",
@@ -125,7 +135,11 @@ const AppointmentManagement = () => {
       key: "doctor_id",
       render: (doctor) => doctor?.name || "Chưa chỉ định",
     },
-    { title: "Lý do", dataIndex: "reason", key: "reason" },
+    {
+      title: "Lý do",
+      dataIndex: "reason",
+      key: "reason",
+    },
     {
       title: "Ngày hẹn",
       dataIndex: "date",
@@ -137,11 +151,7 @@ const AppointmentManagement = () => {
       key: "action",
       render: (_, record) => (
         <>
-          <Button
-            type="link"
-            onClick={() => handleEdit(record)}
-            style={{ marginRight: 8 }}
-          >
+          <Button type="link" onClick={() => handleEdit(record)} style={{ marginRight: 8 }}>
             Chỉnh sửa
           </Button>
           <Popconfirm
@@ -150,21 +160,24 @@ const AppointmentManagement = () => {
             okText="Yes"
             cancelText="No"
           >
-            <Button type="link" danger>
+            <Button type="link" danger style={{ marginRight: 8 }}>
               Xoá
             </Button>
           </Popconfirm>
+          <Button
+            type="link"
+            onClick={() => navigate(`/customer/${record.customer_id?._id}`)}
+          >
+            Chi tiết
+          </Button>
         </>
       ),
     },
   ];
 
-
   return (
     <div>
-      <h2 style={{ margin: 0 }}>
-        Danh sách lịch hẹn
-      </h2>
+      <h2 style={{ margin: 0 }}>Danh sách lịch hẹn</h2>
       <Button
         type="primary"
         onClick={() => {

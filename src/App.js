@@ -61,7 +61,7 @@ function App() {
 
           {/* Trường hợp không đúng role */}
           {(role !== 1 && role !== 2) && (
-            <Route path="*" element={<Navigate to="/login" replace />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
           )}
 
           {/* Trang không tồn tại */}

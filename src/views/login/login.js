@@ -25,10 +25,12 @@ const Login = () => {
         switch (data.user.role) {
           case 1:
             navigate("/admin");
+            window.location.reload();
             // navigate("/admin/users");
             break;
           case 2:
             navigate("/reception");
+            window.location.reload();
             break;
           default:
             notification.warning({
