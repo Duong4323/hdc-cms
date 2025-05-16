@@ -22,11 +22,111 @@ import moment from "moment";
 
 const BASE_URL = process.env.REACT_APP_BASE_URL;
 
+// Form for creating new appointments
+const CreateAppointmentForm = ({ form, customers, doctors, onFinish }) => {
+  return (
+    <Form form={form} layout="vertical" onFinish={onFinish}>
+      <Form.Item
+        name="customer_id"
+        label="Khách hàng"
+        rules={[{ required: true, message: "Vui lòng chọn khách hàng!" }]}
+      >
+        <Select placeholder="Chọn khách hàng">
+          {customers.map((customer) => (
+            <Select.Option key={customer._id} value={customer._id}>
+              {customer.name}
+            </Select.Option>
+          ))}
+        </Select>
+      </Form.Item>
+      <Form.Item name="doctor_id" label="Bác sĩ">
+        <Select placeholder="Chọn bác sĩ" allowClear>
+          {doctors.map((doctor) => (
+            <Select.Option key={doctor._id} value={doctor._id}>
+              {doctor.name}
+            </Select.Option>
+          ))}
+        </Select>
+      </Form.Item>
+      <Form.Item
+        name="reason"
+        label="Lý do"
+        rules={[{ required: true, message: "Vui lòng nhập lý do!" }]}
+      >
+        <Input />
+      </Form.Item>
+      <Form.Item
+        name="date"
+        label="Ngày hẹn"
+        rules={[{ required: true, message: "Vui lòng chọn ngày hẹn!" }]}
+      >
+        <DatePicker
+          showTime
+          format="DD/MM/YYYY HH:mm"
+          style={{ width: "100%" }}
+          placeholder="Chọn ngày giờ"
+        />
+      </Form.Item>
+    </Form>
+  );
+};
+
+// Form for editing existing appointments
+const EditAppointmentForm = ({ form, customers, doctors, originalDate, onFinish }) => {
+  return (
+    <Form form={form} layout="vertical" onFinish={onFinish}>
+      <Form.Item
+        name="customer_id"
+        label="Khách hàng"
+        rules={[{ required: true, message: "Vui lòng chọn khách hàng!" }]}
+      >
+        <Select placeholder="Chọn khách hàng">
+          {customers.map((customer) => (
+            <Select.Option key={customer._id} value={customer._id}>
+              {customer.name}
+            </Select.Option>
+          ))}
+        </Select>
+      </Form.Item>
+      <Form.Item name="doctor_id" label="Bác sĩ">
+        <Select placeholder="Chọn bác sĩ" allowClear>
+          {doctors.map((doctor) => (
+            <Select.Option key={doctor._id} value={doctor._id}>
+              {doctor.name}
+            </Select.Option>
+          ))}
+        </Select>
+      </Form.Item>
+      <Form.Item
+        name="reason"
+        label="Lý do"
+        rules={[{ required: true, message: "Vui lòng nhập lý do!" }]}
+      >
+        <Input />
+      </Form.Item>
+      <Form.Item
+        name="date"
+        label="Ngày hẹn"
+        rules={[{ required: false }]}
+      >
+        <DatePicker
+          showTime
+          format="DD/MM/YYYY HH:mm"
+          style={{ width: "100%" }}
+          placeholder={originalDate ? originalDate.format("DD/MM/YYYY HH:mm") : "Chọn ngày giờ"}
+        />
+      </Form.Item>
+    </Form>
+  );
+};
+
 const AppointmentManagement = () => {
   const [appointments, setAppointments] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [isModalVisible, setIsModalVisible] = useState(false);
-  const [form] = Form.useForm();
+  const [isCreateModalVisible, setIsCreateModalVisible] = useState(false);
+  const [isEditModalVisible, setIsEditModalVisible] = useState(false);
+  const [createForm] = Form.useForm();
+  const [editForm] = Form.useForm();
   const [editingAppointment, setEditingAppointment] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize] = useState(10);
@@ -77,21 +177,32 @@ const AppointmentManagement = () => {
     fetchCustomersAndDoctors();
   }, []);
 
-  const handleSubmit = async (values) => {
+  const handleCreateSubmit = async (values) => {
+    try {
+      const formattedValues = {
+        ...values,
+        date: values.date.toISOString(),
+      };
+      await createAppointment(formattedValues);
+      notification.success({ message: "Tạo lịch hẹn thành công" });
+      setIsCreateModalVisible(false);
+      createForm.resetFields();
+      fetchAppointments();
+    } catch (err) {
+      notification.error({ message: "Lỗi", description: err.message });
+    }
+  };
+
+  const handleEditSubmit = async (values) => {
     try {
       const formattedValues = {
         ...values,
         date: values.date ? values.date.toISOString() : originalDate.toISOString(),
       };
-      if (editingAppointment) {
-        await updateAppointment(editingAppointment._id, formattedValues);
-        notification.success({ message: "Cập nhật lịch hẹn thành công" });
-      } else {
-        await createAppointment(formattedValues);
-        notification.success({ message: "Tạo lịch hẹn thành công" });
-      }
-      setIsModalVisible(false);
-      form.resetFields();
+      await updateAppointment(editingAppointment._id, formattedValues);
+      notification.success({ message: "Cập nhật lịch hẹn thành công" });
+      setIsEditModalVisible(false);
+      editForm.resetFields();
       setEditingAppointment(null);
       setOriginalDate(null);
       fetchAppointments();
@@ -103,13 +214,13 @@ const AppointmentManagement = () => {
   const handleEdit = (record) => {
     setEditingAppointment(record);
     setOriginalDate(moment(record.date));
-    form.setFieldsValue({
+    editForm.setFieldsValue({
       ...record,
       customer_id: record.customer_id?._id,
       doctor_id: record.doctor_id?._id,
       date: null, // Clear date field when editing
     });
-    setIsModalVisible(true);
+    setIsEditModalVisible(true);
   };
 
   const handleDelete = async (id) => {
@@ -186,10 +297,8 @@ const AppointmentManagement = () => {
       <Button
         type="primary"
         onClick={() => {
-          setIsModalVisible(true);
-          form.resetFields();
-          setEditingAppointment(null);
-          setOriginalDate(null);
+          setIsCreateModalVisible(true);
+          createForm.resetFields();
         }}
         style={{ margin: "16px 0" }}
       >
@@ -208,64 +317,41 @@ const AppointmentManagement = () => {
           showSizeChanger: false,
         }}
       />
+      {/* Create Appointment Modal */}
       <Modal
-        title={editingAppointment ? "Chỉnh sửa lịch hẹn" : "Tạo lịch hẹn"}
-        open={isModalVisible}
-        onCancel={() => {
-          setIsModalVisible(false);
-          setOriginalDate(null);
-        }}
-        onOk={() => form.submit()}
+        title="Tạo lịch hẹn"
+        open={isCreateModalVisible}
+        onCancel={() => setIsCreateModalVisible(false)}
+        onOk={() => createForm.submit()}
         okText="Lưu"
         cancelText="Hủy"
       >
-        <Form form={form} layout="vertical" onFinish={handleSubmit}>
-          <Form.Item
-            name="customer_id"
-            label="Khách hàng"
-            rules={[{ required: true, message: "Vui lòng chọn khách hàng!" }]}
-          >
-            <Select placeholder="Chọn khách hàng">
-              {customers.map((customer) => (
-                <Select.Option key={customer._id} value={customer._id}>
-                  {customer.name}
-                </Select.Option>
-              ))}
-            </Select>
-          </Form.Item>
-          <Form.Item name="doctor_id" label="Bác sĩ">
-            <Select placeholder="Chọn bác sĩ" allowClear>
-              {doctors.map((doctor) => (
-                <Select.Option key={doctor._id} value={doctor._id}>
-                  {doctor.name}
-                </Select.Option>
-              ))}
-            </Select>
-          </Form.Item>
-          <Form.Item
-            name="reason"
-            label="Lý do"
-            rules={[{ required: true, message: "Vui lòng nhập lý do!" }]}
-          >
-            <Input />
-          </Form.Item>
-          <Form.Item
-            name="date"
-            label="Ngày hẹn"
-            rules={[{ required: false }]}
-          >
-            <DatePicker
-              showTime
-              format="DD/MM/YYYY HH:mm"
-              style={{ width: "100%" }}
-              placeholder={
-                editingAppointment && originalDate
-                  ? originalDate.format("DD/MM/YYYY HH:mm")
-                  : "Chọn ngày giờ"
-              }
-            />
-          </Form.Item>
-        </Form>
+        <CreateAppointmentForm
+          form={createForm}
+          customers={customers}
+          doctors={doctors}
+          onFinish={handleCreateSubmit}
+        />
+      </Modal>
+      {/* Edit Appointment Modal */}
+      <Modal
+        title="Chỉnh sửa lịch hẹn"
+        open={isEditModalVisible}
+        onCancel={() => {
+          setIsEditModalVisible(false);
+          setOriginalDate(null);
+        }}
+        onOk={() => editForm.submit()}
+        okText="Lưu"
+        cancelText="Hủy"
+      >
+        <EditAppointmentForm
+          form={editForm}
+          customers={customers}
+          doctors={doctors}
+          originalDate={originalDate}
+          onFinish={handleEditSubmit}
+        />
       </Modal>
     </div>
   );
