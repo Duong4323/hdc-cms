@@ -33,6 +33,7 @@ const AppointmentManagement = () => {
   const [customers, setCustomers] = useState([]);
   const [doctors, setDoctors] = useState([]);
   const [upcomingAppointmentsCount, setUpcomingAppointmentsCount] = useState(0);
+  const [originalDate, setOriginalDate] = useState(null);
 
   const navigate = useNavigate();
 
@@ -41,8 +42,9 @@ const AppointmentManagement = () => {
     try {
       const data = await getAppointments();
       const sortedAppointments = data.sort((a, b) => new Date(a.date) - new Date(b.date));
+      const todayStart = moment().startOf("day").toDate();
       const upcomingAppointments = sortedAppointments.filter(
-        (appointment) => new Date(appointment.date) > new Date()
+        (appointment) => new Date(appointment.date) >= todayStart
       );
       setUpcomingAppointmentsCount(upcomingAppointments.length);
       setAppointments(sortedAppointments);
@@ -79,7 +81,7 @@ const AppointmentManagement = () => {
     try {
       const formattedValues = {
         ...values,
-        date: values.date.toISOString(),
+        date: values.date ? values.date.toISOString() : originalDate.toISOString(),
       };
       if (editingAppointment) {
         await updateAppointment(editingAppointment._id, formattedValues);
@@ -91,6 +93,7 @@ const AppointmentManagement = () => {
       setIsModalVisible(false);
       form.resetFields();
       setEditingAppointment(null);
+      setOriginalDate(null);
       fetchAppointments();
     } catch (err) {
       notification.error({ message: "Lỗi", description: err.message });
@@ -99,9 +102,12 @@ const AppointmentManagement = () => {
 
   const handleEdit = (record) => {
     setEditingAppointment(record);
+    setOriginalDate(moment(record.date));
     form.setFieldsValue({
       ...record,
-      date: moment(record.date),
+      customer_id: record.customer_id?._id,
+      doctor_id: record.doctor_id?._id,
+      date: null, // Clear date field when editing
     });
     setIsModalVisible(true);
   };
@@ -124,16 +130,16 @@ const AppointmentManagement = () => {
       render: (_, __, index) => (currentPage - 1) * pageSize + index + 1,
     },
     {
-  title: "Khách hàng",
-  dataIndex: "customer_id",
-  key: "customer_id",
-  render: (customer) =>
-    customer ? (
-      <a onClick={() => navigate(`/customer/${customer._id}`)}>{customer.name}</a>
-    ) : (
-      "N/A"
-    ),
-},
+      title: "Khách hàng",
+      dataIndex: "customer_id",
+      key: "customer_id",
+      render: (customer) =>
+        customer ? (
+          <a onClick={() => navigate(`/customer/${customer._id}`)}>{customer.name}</a>
+        ) : (
+          "N/A"
+        ),
+    },
     {
       title: "Bác sĩ",
       dataIndex: "doctor_id",
@@ -183,6 +189,7 @@ const AppointmentManagement = () => {
           setIsModalVisible(true);
           form.resetFields();
           setEditingAppointment(null);
+          setOriginalDate(null);
         }}
         style={{ margin: "16px 0" }}
       >
@@ -203,8 +210,11 @@ const AppointmentManagement = () => {
       />
       <Modal
         title={editingAppointment ? "Chỉnh sửa lịch hẹn" : "Tạo lịch hẹn"}
-        visible={isModalVisible}
-        onCancel={() => setIsModalVisible(false)}
+        open={isModalVisible}
+        onCancel={() => {
+          setIsModalVisible(false);
+          setOriginalDate(null);
+        }}
         onOk={() => form.submit()}
         okText="Lưu"
         cancelText="Hủy"
@@ -242,9 +252,18 @@ const AppointmentManagement = () => {
           <Form.Item
             name="date"
             label="Ngày hẹn"
-            rules={[{ required: true, message: "Vui lòng chọn ngày hẹn!" }]}
+            rules={[{ required: false }]}
           >
-            <DatePicker showTime format="DD/MM/YYYY HH:mm" />
+            <DatePicker
+              showTime
+              format="DD/MM/YYYY HH:mm"
+              style={{ width: "100%" }}
+              placeholder={
+                editingAppointment && originalDate
+                  ? originalDate.format("DD/MM/YYYY HH:mm")
+                  : "Chọn ngày giờ"
+              }
+            />
           </Form.Item>
         </Form>
       </Modal>

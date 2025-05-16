@@ -19,3 +19,6 @@
   .modal-form .ant-form-item {
     margin-bottom: 16px;
   }
+  .antd-datepicker .ant-picker {
+  all: unset; /* hoặc reset các reset của Tailwind nếu cần */
+}
